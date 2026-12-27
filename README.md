@@ -12,6 +12,10 @@
 | مشترك بين الاتنين | `shared/` |
 | أندرويد (Capacitor) | `android/`، والتشجيع في الخلفية في `CheerWorker.java` |
 
+## تحميل التطبيق
+
+[نزّل آخر نسخة لأندرويد](https://github.com/abdulrahman0000123/khatmat-alsohba/releases/latest/download/khatmat-alsohba.apk) (أندرويد 8 أو أحدث). اسمح بالتثبيت من مصدر غير معروف لما الموبايل يسألك.
+
 ## التشغيل محليًا
 
 ```
