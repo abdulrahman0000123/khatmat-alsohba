@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { wird, left, streak } from '../src/wird.js';
 import { maghrib, reminders } from '../src/reminders.js';
+import { inviteMsg, stripEmoji } from '../src/messages.js';
 import { PLANS } from '../shared/plans.js';
 
 const D = Date.UTC(2026, 11, 27) / 864e5;
@@ -38,4 +39,9 @@ test('التذكيرات: تقف لليوم اللي اتقرا، والكهف �
   assert.equal(day(reminders({ ...base, reads: [D] })).length, 0);
   assert.deepEqual(all.filter(n => n.id % 10 > 2).slice(0, 3).map(n => n.id - D * 10), [43, 54, 55]);
   assert.equal(reminders({ ...base, kahf: { [D + 5]: 15 } }).some(n => n.id === (D + 5) * 10 + 4), false);
+});
+test('رسالة الدعوة فيها لينك التحميل والكود، كل واحد في سطر لوحده', () => {
+  const lines = stripEmoji(inviteMsg('الصحبة', 'WIRD-ABC234')).split('\n');
+  assert.ok(lines.includes('https://github.com/abdulrahman0000123/khatmat-alsohba/releases/latest/download/khatmat-alsohba.apk'));
+  assert.ok(lines.includes('WIRD-ABC234'));
 });

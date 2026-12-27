@@ -58,4 +58,6 @@ export const wirdMsg = (date, list, friday, dua) => `📖 *ورد النهارد
 export const doneMsg = (plan, w, dua) => `✅ *تمّ ورد النهارده بفضل الله*\n${w.lines[0]}\n${khatmaName(plan, w)}\n\n🤍 ${dua}`;
 export const kahfMsg = (finished, dua) => '🌿 *جمعة مباركة*\n' + (finished ? 'تمّت قراءة سورة الكهف بفضل الله.\n' : '')
   + `ماتنسوش سورة الكهف قبل المغرب، من صفحة ${KAHF.from} إلى ${KAHF.to}.\n\n🤍 ${dua}`;
-export const inviteMsg = (group, code) => `📖 *${group}*\nتعالى نقرا وردنا مع بعض كل يوم على تطبيق ختمة الصحبة.\n\nكود الجروب: ${code}`;
+// لينك ثابت بيجيب آخر إصدار، طالما اسم الملف في الـRelease هو هو
+const DOWNLOAD = 'https://github.com/abdulrahman0000123/khatmat-alsohba/releases/latest/download/khatmat-alsohba.apk';
+export const inviteMsg = (group, code) => `📖 *${group}*\nتعالى نقرا وردنا مع بعض كل يوم على تطبيق ختمة الصحبة.\n\n1. نزّل التطبيق (أندرويد):\n${DOWNLOAD}\n\n2. افتحه وادخل بكود الجروب:\n${code}`;
