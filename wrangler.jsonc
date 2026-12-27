@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "khatma-api",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "khatma", "database_id": "747cd1fc-71dc-41b5-96c0-86775fd054f5", "migrations_dir": "worker/migrations" }
+  ],
+  // يمنع تخمين أكواد الجروبات
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "1448", "simple": { "limit": 10, "period": 60 } }
+  ]
+}

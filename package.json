@@ -1,0 +1,26 @@
+{
+  "name": "khatmat-alsohba",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "api": "wrangler d1 migrations apply khatma --local && wrangler dev --port 8787",
+    "dev": "vite",
+    "test": "node --test",
+    "build": "vite build",
+    "sync": "vite build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.3",
+    "@fontsource/alexandria": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}

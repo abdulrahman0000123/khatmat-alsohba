@@ -1,0 +1,9 @@
+{
+  "appId": "com.khatma.sohba",
+  "appName": "ختمة الصحبة",
+  "webDir": "dist",
+  "backgroundColor": "#073a40",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_wird", "iconColor": "#0F7A68" }
+  }
+}
