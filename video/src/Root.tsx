@@ -1,13 +1,19 @@
 import { Composition } from "remotion";
-import { FPS, Install, totalFrames } from "./Install";
+import { FPS, totalFrames, Video, VIDEOS } from "./Video";
 
 export const RemotionRoot: React.FC = () => (
-  <Composition
-    id="Install"
-    component={Install}
-    durationInFrames={totalFrames}
-    fps={FPS}
-    width={1080}
-    height={1920}
-  />
+  <>
+    {Object.entries(VIDEOS).map(([name, parts]) => (
+      <Composition
+        key={name}
+        id={name}
+        component={Video}
+        defaultProps={{ name }}
+        durationInFrames={totalFrames(parts)}
+        fps={FPS}
+        width={1080}
+        height={1920}
+      />
+    ))}
+  </>
 );

@@ -1,13 +1,22 @@
 # فيديوهات ختمة الصحبة
 
-فيديو شرح التحميل والتثبيت (`Install`)، 1080×1920، معمول بـRemotion.
+معمولة بـRemotion، 1080×1920:
+
+| الفيديو | المحتوى |
+|---|---|
+| `Intro` | تعريف بالتطبيق |
+| `Install` | تحميل الـAPK وتثبيته |
+| `Warning` | معنى رسالة "تطبيقات غير معروفة" |
 
 ```
 npm install
-npm run dev                                       # معاينة وتعديل
-npx remotion render Install out/install.mp4       # إخراج الفيديو
+npm run dev                                   # معاينة وتعديل
+npx remotion render Intro out/intro.mp4       # إخراج فيديو
 ```
 
-- الكلام في `src/lines.json`، والخطوات وأماكن اللمس في `src/scenes.ts`.
-- لو غيّرت الكلام: `node scripts/voice.mjs <id>` بيولّد الصوت ويحدّث المدد في `src/durations.json`، وبعدها `node scripts/check-voice.mjs <id>` بيفرّغه عشان تتأكد. المفتاح `GEMINI_API_KEY` في `.env.video` في الفولدر الرئيسي، وهو خارج git.
-- اللقطات في `public/shots` من محاكي أندرويد 17 بالعربي.
+- الكلام في `src/lines.json`، والمشاهد وأماكن اللمس في `src/scenes.ts` و`src/Video.tsx`.
+- الصوت من Gemini، والمفتاح `GEMINI_API_KEY` في `.env.video` في الفولدر الرئيسي (خارج git). الحصة المجانية 10 طلبات في اليوم لكل موديل:
+  - `node scripts/voice-batch.mjs <اسم> <id> <id> ...` بيولّد كذا جملة في طلب واحد ويقسّمها.
+  - `node scripts/voice.mjs <id>` طلب لكل جملة، وده اللي اتعمل بيه صوت `Install`.
+  - `node scripts/check-voice.mjs <id>` بيفرّغ الصوت عشان تتأكد من النطق.
+- اللقطات في `public/shots` من التطبيق متثبّت على محاكي أندرويد 17، بأسماء وبيانات تجريبية.
