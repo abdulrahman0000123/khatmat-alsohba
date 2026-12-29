@@ -6,7 +6,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 export const today = () => cairoDay();
-export const prefs = { t1: '20:00', t2: '22:30', t3: '09:00', k1: true, k2: true, emo: false, ...load('prefs', {}) };
+export const prefs = { t1: '20:00', t2: '22:30', t3: '09:00', k1: true, k2: true, emo: false, theme: 'auto', ...load('prefs', {}) };
 export const savePrefs = () => keep('prefs', prefs);
 
 let token = load('token', null), state = load('state', null), outbox = load('outbox', {}), offline = false;

@@ -74,6 +74,7 @@ function draw() {
   const inside = !!(S && store.getToken());
   $('nav').hidden = !inside;
   for (const v of ['welcome', 'today', 'group', 'set']) $('v-' + v).hidden = v !== (inside ? view : 'welcome');
+  native.setPlainTop(inside && view === 'set');
   if (!inside) { if (mushaf.isOpen()) mushaf.close(); native.schedule([]); return drawWelcome(); }
   drawToday(); drawGroup(); drawSettings(); mushaf.refresh();
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -133,6 +134,7 @@ function drawSettings() {
   const checked = document.querySelector(`[name=pl][value=${S.me.plan}]`); if (checked) checked.checked = true;
   for (const i of ['t1', 't2', 't3']) if (document.activeElement !== $(i)) $(i).value = prefs[i];
   for (const i of ['k1', 'k2', 'emo']) $(i).checked = prefs[i];
+  document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === prefs.theme));
   $('hide').checked = S.me.hide;
   if (document.activeElement !== $('nm')) $('nm').value = S.me.name;
   native.hasPermission().then(ok => { $('permBox').hidden = ok; });
@@ -207,6 +209,7 @@ $('plans').onchange = async e => {
 };
 for (const i of ['t1', 't2', 't3']) $(i).onchange = e => { prefs[i] = e.target.value; savePrefs(); draw(); };
 for (const i of ['k1', 'k2', 'emo']) $(i).onchange = e => { prefs[i] = e.target.checked; savePrefs(); draw(); };
+$('theme').onclick = e => { const b = e.target.closest('button'); if (b) { prefs.theme = b.dataset.t; savePrefs(); native.setTheme(prefs.theme); draw(); } };
 $('hide').onchange = e => tryDo(() => store.request('PATCH', '/me', { hide: e.target.checked }));
 $('nf').onsubmit = async e => { e.preventDefault(); if (await tryDo(() => store.request('PATCH', '/me', { name: $('nm').value }), e.submitter)) { $('nm').blur(); note('اتحفظ'); } };
 $('perm').onclick = async () => { if (await native.askPermission()) { native.resetSchedule(); draw(); } else note('افتحها من إعدادات الموبايل', 'التطبيقات، ختمة الصحبة، الإشعارات'); };
@@ -257,6 +260,7 @@ store.onChange(() => {
     note(`${S.cheeredBy[0]} بيدعيلك بالثبات`, 'خد وردك النهارده');
   }
 });
+native.setTheme(prefs.theme);
 let shown = today();
 const refresh = () => { shown = today(); draw(); store.sync(); askUpdate(); };
 setInterval(() => { if (shown !== today()) refresh(); }, 30000);
