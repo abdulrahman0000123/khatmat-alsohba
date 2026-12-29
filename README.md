@@ -5,7 +5,9 @@
 | الجزء | المكان |
 |---|---|
 | الواجهة (Vite من غير framework) | `src/`، `index.html` |
-| حسابات الورد والمصحف | `src/wird.js` |
+| حسابات الورد والمصحف | `src/wird.js`، `src/quran.js` |
+| قارئ المصحف | `src/mushaf.js`، والصفحات في `public/mushaf/` |
+| التحديث من جوه التطبيق | `src/update.js`، `UpdaterPlugin.java` |
 | التذكيرات المحلية ومغرب القاهرة | `src/reminders.js`، `src/native.js` |
 | التخزين والمزامنة من غير نت | `src/store.js` |
 | الـAPI (Cloudflare Workers + D1) | `worker/` |
@@ -42,7 +44,24 @@ npm test
 3. `cd android` وبعدين `./gradlew assembleRelease`
 4. الناتج في `android/app/build/outputs/apk/release/`
 
-مع كل تحديث زوّد `versionCode` في `android/app/build.gradle`.
+مع كل تحديث زوّد `versionCode` و`versionName` في `android/app/build.gradle`.
+
+## نشر تحديث
+
+التطبيق بيسأل GitHub عن آخر Release أول ما يتفتح، ولو رقمه أحدث بيعرض التحديث (من نسخة 1.2). عشان يشتغل لازم:
+
+- اسم الـtag يبقى `v` وبعدها نفس `versionName`، مثلًا `v1.3`.
+- اسم الملف `khatmat-alsohba.apk`، ومتوقّع بنفس المفتاح.
+
+## صفحات المصحف
+
+من مصحف المدينة النبوية الرقمي (إصدار 1441هـ) لمجمع الملك فهد، [صفحة التحميل](https://qurancomplex.gov.sa/mushaf-printing). `scripts/mushaf.py` بيحوّل الملف الأصلي لصور السطور وأماكن الآيات، وبيقف لو أي بصمة أو عدد أو سطر مش مطابق:
+
+```
+python scripts/mushaf.py <mushaf.zip> <hafs-data.zip>     # محتاج PyMuPDF وPillow وnumpy
+```
+
+`npm test` بيراجع بصمة كل صفحة. ماتعدلش الصور ولا `src/mushaf-data.js` ولا `src/mushaf-regions.json` بإيدك.
 
 ## قواعد مهمة
 

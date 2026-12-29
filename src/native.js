@@ -14,6 +14,23 @@ export async function setup({ onResume, onBack }) {
   await LocalNotifications.createChannel({ id: 'wird', name: 'تذكيرات الورد', importance: 4, visibility: 1 });
 }
 
+// المصحف خلفيته فاتحة في الوضع النهاري، فأيقونات الموبايل تبقى غامقة
+const dark = matchMedia('(prefers-color-scheme: dark)');
+let reading = false, awake = null;
+const bars = () => {
+  if (!isNative) return;
+  const light = reading && !dark.matches;
+  SystemBars.setStyle({ style: light ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
+};
+dark.addEventListener('change', bars);
+// الشاشة ماتطفيش وسط القراءة. أندرويد بيلغيها لما التطبيق يستخبى، فبنطلبها تاني لما يرجع
+async function keepAwake() {
+  if (reading && !document.hidden) awake = await navigator.wakeLock?.request('screen').catch(() => null);
+  if (!reading) { awake?.release(); awake = null; }
+}
+document.addEventListener('visibilitychange', keepAwake);
+export function readerMode(open) { reading = open; bars(); keepAwake(); }
+
 export async function askPermission() {
   if (!isNative) return true;
   let p = await LocalNotifications.checkPermissions();

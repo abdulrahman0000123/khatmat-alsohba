@@ -68,19 +68,29 @@
 <form class="set" id="nf"><label for="nm">اسمي</label><span class="inline"><input type="text" id="nm" maxlength="24" required><button class="txt">احفظ</button></span></form>
 <div class="set"><span>مفتاح حسابي<br><span class="mute">لنقل حسابك لموبايل تاني. ماتبعتهوش لحد</span></span><button class="txt" id="key">انسخ</button></div>
 <div class="set"><span>الخروج من الجروب<br><span class="mute">بيمسح كل قراءاتك</span></span><button class="txt danger" id="leave">اخرج</button></div></section>
+<p class="mute">صفحات المصحف من مصحف المدينة النبوية، إصدار مجمع الملك فهد لطباعة المصحف الشريف سنة 1441هـ</p>
 </div></main>
 
 <nav aria-label="الشاشات" id="nav" hidden>
 <button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>اليوم</button>
+<button data-a="mushaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v14H6.500A2.500 2.500 0 0 0 4 19.500V5a2 2 0 0 1 2-2zM4 19.500A1.500 1.500 0 0 0 5.500 21H19v-4M9 8h6"/></svg>المصحف</button>
 <button data-v="group"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/></svg>الجروب</button>
 <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20.500h4"/></svg>تذكيراتي</button>
 </nav></div>
 
+<main id="v-mushaf" class="mushaf" aria-label="المصحف" hidden>
+<button id="mTop" aria-label="الفهرس"><span id="mSura"></span><b id="mPage"></b><span id="mJuz"></span></button>
+<div id="mPages"></div>
+<div id="mBot"><span id="mInfo"></span><span id="mKey"></span><button id="mDone" hidden></button></div>
+<div id="mTools" hidden><p id="mHint">دوسة مطوّلة على آية تحط عليها علامة "وقفت هنا"</p><button id="mBack">رجوع</button><button id="mFind">الفهرس</button><button id="mWird">بداية الورد</button><button id="mStop">روح لعلامتك</button></div>
+</main>
+<dialog id="mIndex" aria-label="فهرس المصحف"><div class="find"><div class="tabs" id="mTabs"><button data-t="sura">السور</button><button data-t="juz">الأجزاء</button></div><form id="mGo"><input type="number" id="mNo" min="1" max="604" required inputmode="numeric" placeholder="صفحة" aria-label="رقم الصفحة"><button class="txt">افتح</button></form><button class="txt" id="mClose">إغلاق</button></div><div id="mList"></div></dialog>
 <button id="note" hidden aria-live="polite"></button>
 <dialog id="sheet" aria-labelledby="sT"><div class="stack"><h2 id="sT" tabindex="-1" autofocus></h2><textarea id="msg" aria-label="نص الرسالة"></textarea>
 <button class="txt" id="again">غيّر الدعاء</button>
 <a class="btn main" id="wa" target="_blank" rel="noopener">افتح واتساب واختار الجروب</a>
 <div class="two"><button class="line" id="copy">نسخ الرسالة</button><button class="line" id="sent">اتبعتت</button></div><button class="txt" id="close">إلغاء</button></div></dialog>
+<dialog id="up" aria-labelledby="uT"><div class="stack"><h2 id="uT"></h2><p id="uInfo"></p><progress id="uBar" max="100" aria-label="تقدّم التحميل" hidden></progress><button class="main" id="uYes">حدّث دلوقتي</button><button class="txt" id="uNo">بعدين</button></div></dialog>
 <dialog id="bye" aria-labelledby="bT"><div class="stack"><h2 id="bT">تخرج من الجروب؟</h2><p>هتتمسح قراءاتك والتزامك نهائيًا، ومش هينفع ترجّعهم.</p><div class="two"><button class="line" id="byeNo">خليني</button><button class="line danger" id="byeYes">اخرج وامسح</button></div></div></dialog>
 <script type="module" src="/src/main.js"></script>
 </body>

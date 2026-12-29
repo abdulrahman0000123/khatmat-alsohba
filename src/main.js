@@ -12,6 +12,8 @@ import * as msg from './messages.js';
 import { reminders } from './reminders.js';
 import * as store from './store.js';
 import * as native from './native.js';
+import * as mushaf from './mushaf.js';
+import * as update from './update.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -72,8 +74,8 @@ function draw() {
   const inside = !!(S && store.getToken());
   $('nav').hidden = !inside;
   for (const v of ['welcome', 'today', 'group', 'set']) $('v-' + v).hidden = v !== (inside ? view : 'welcome');
-  if (!inside) { native.schedule([]); return drawWelcome(); }
-  drawToday(); drawGroup(); drawSettings();
+  if (!inside) { if (mushaf.isOpen()) mushaf.close(); native.schedule([]); return drawWelcome(); }
+  drawToday(); drawGroup(); drawSettings(); mushaf.refresh();
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   native.schedule(reminders({ now: Date.now(), today: S.day, reads: S.me.reads, kahf: S.me.kahf, prefs, wirdOf }));
 }
@@ -87,8 +89,8 @@ function drawToday() {
   setHtml($('med'), Array.from({ length: 30 }, (_, i) => `<path class="petal ${i < now || (i === now && d) ? 'on' : i === now ? 'now' : ''}" transform="rotate(${i * 12})" d="M0-66C8-74 9.5-88 0-106C-9.5-88-8-74 0-66Z"/>`).join('') + STAR);
   $('med').setAttribute('aria-label', `تقدّم الختمة: اليوم ${w.i + 1} من ${w.of}`);
   setHtml($('act'), d
-    ? '<div class="done">تمّ ورد النهارده، تقبّل الله<button class="txt" data-a="undo">تراجع</button></div><button class="main" data-a="share">شجّع الجروب على واتساب</button>'
-    : '<button class="main" data-a="done">تمّ الورد</button>');
+    ? '<div class="done">تمّ ورد النهارده، تقبّل الله<button class="txt" data-a="undo">تراجع</button></div><button class="main" data-a="share">شجّع الجروب على واتساب</button><button class="line" data-a="read">اقرا الورد</button>'
+    : '<button class="line" data-a="read">اقرا الورد</button><button class="main" data-a="done">تمّ الورد</button>');
 
   $('kahf').hidden = !friday;
   if (friday) {
@@ -169,11 +171,14 @@ $('wf').onsubmit = async e => {
 const share = () => native.shareWithWorker({ token: store.getToken(), api: store.apiBase });
 
 /* ---------- اليوم ---------- */
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; draw(); scrollTo(0, 0); } };
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.a) return mushaf.open(wirdOf(), S.day, false); if (b) { view = b.dataset.v; draw(); scrollTo(0, 0); } };
+const setRead = (day, done) => store.record('/read', { day, done }, s => { s.me.reads = s.me.reads.filter(d => d !== day); if (done) s.me.reads.unshift(day); });
+mushaf.setup({ note, isDone: day => !!S?.me.reads.includes(day), done: day => setRead(day, true), toggled: native.readerMode });
 $('act').onclick = e => {
   const a = e.target.closest('button')?.dataset.a, day = S.day;
   if (a === 'share') return sheet('رسالة تمّ الورد', dua => msg.doneMsg(S.me.plan, wirdOf(), dua), () => note('تمام', 'رسالتك وصلت الجروب'));
-  if (a) store.record('/read', { day, done: a === 'done' }, s => { s.me.reads = s.me.reads.filter(d => d !== day); if (a === 'done') s.me.reads.unshift(day); });
+  if (a === 'read') return mushaf.open(wirdOf(), day, true);
+  if (a) setRead(day, a === 'done');
 };
 $('parts').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -221,6 +226,28 @@ $('copy').onclick = async () => {
   setTimeout(() => { $('copy').textContent = 'نسخ الرسالة'; }, 1800);
 };
 
+/* ---------- التحديث ---------- */
+let fresh = null, loading = false;
+// بيسأل مرة في اليوم، ومش وسط القراءة ولا فوق شباك مفتوح
+async function askUpdate() {
+  if (loading) return;
+  fresh = await update.check() ?? fresh;
+  if (!fresh || loading || mushaf.isOpen() || document.querySelector('dialog[open]') || +localStorage.getItem('updateLater') === today()) return;
+  $('uT').textContent = `نسخة ${fresh.version} نزلت`;
+  $('uInfo').textContent = `حجمها ${fresh.mb} ميجا، وبياناتك هتفضل زي ما هي. أول مرة الموبايل هيطلب تسمح للتطبيق بالتثبيت، اسمح وارجع`;
+  $('up').showModal();
+}
+$('uYes').onclick = async () => {
+  loading = true; $('uYes').hidden = true; $('uNo').textContent = 'إلغاء'; $('uBar').hidden = false; $('uBar').value = 0;
+  $('uInfo').textContent = 'بينزّل...';
+  try {
+    await update.install(fresh.url, pc => { $('uBar').value = pc; $('uInfo').textContent = pc < 100 ? `بينزّل ${pc}%` : 'بيتثبّت. لو الموبايل سألك وافق، وبعد ما التطبيق يقفل افتحه تاني'; });
+  } catch (e) { $('uInfo').textContent = update.ERRORS[e.code] ?? 'التحديث اتلغى'; }
+  loading = false; $('uYes').hidden = false; $('uNo').textContent = 'بعدين'; $('uBar').hidden = true;
+};
+$('uNo').onclick = () => $('up').close();
+$('up').onclose = () => { if (loading) update.cancel(); localStorage.setItem('updateLater', today()); };
+
 /* ---------- التشغيل ---------- */
 let cheerSeen = +localStorage.getItem('cheerSeen');
 store.onChange(() => {
@@ -231,13 +258,14 @@ store.onChange(() => {
   }
 });
 let shown = today();
-const refresh = () => { shown = today(); draw(); store.sync(); };
+const refresh = () => { shown = today(); draw(); store.sync(); askUpdate(); };
 setInterval(() => { if (shown !== today()) refresh(); }, 30000);
 await native.setup({
   onResume: refresh,
   onBack() {
     const open = document.querySelector('dialog[open]');
     if (open) { open.close(); return true; }
+    if (mushaf.isOpen()) { mushaf.close(); return true; }
     if (view !== 'today' && store.getToken()) { view = 'today'; draw(); return true; }
     return false;
   },
