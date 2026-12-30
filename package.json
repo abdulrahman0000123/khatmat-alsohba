@@ -16,7 +16,9 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/preferences": "^9.0.3",
-    "@fontsource/alexandria": "^6.0.1"
+    "@fontsource/alexandria": "^6.0.1",
+    "@fontsource/amiri": "^6.0.0",
+    "adhan": "^4.4.6"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",

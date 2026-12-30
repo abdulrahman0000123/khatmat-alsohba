@@ -8,13 +8,14 @@
 </head>
 <body>
 <div class="app">
+<header id="bar" class="pat" hidden><div id="gs" role="group" aria-label="جروباتي"></div><button id="gAdd" aria-label="ادخل جروب تاني"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
 
 <main class="view" id="v-welcome" hidden>
-<section class="hero pat welcome"><span class="mark star" aria-hidden="true">خ</span><h1>ختمة الصحبة</h1><p>ورد يومي مع أصحابك، وتذكير يثبّتك عليه</p></section>
+<section class="pat welcome"><span class="mark star" aria-hidden="true">خ</span><div><h1 id="wHead"></h1><p id="wLead"></p></div><button id="wBack" hidden>رجوع</button></section>
 <div class="body">
 <div class="tabs" id="modes" role="group" aria-label="طريقة الدخول"><button data-m="join">معايا كود</button><button data-m="groups">جروب جديد</button><button data-m="key">حساب قديم</button></div>
 <form class="stack" id="wf">
-<label data-for="key" class="field">مفتاح حسابك<input type="text" name="key" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="mute">هتلاقيه في موبايلك القديم: تذكيراتي، انسخ مفتاح حسابي</span></label>
+<label data-for="key" class="field">مفتاح حسابك<textarea name="key" dir="ltr" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><span class="mute">هتلاقيه في موبايلك القديم: تذكيراتي، مفتاح حسابي</span></label>
 <div class="pair" data-for="join groups">
 <label class="field">اسمك<input type="text" name="name" maxlength="24" autocomplete="given-name"></label>
 <label class="field" data-for="join">كود الجروب<input type="text" name="code" dir="ltr" placeholder="WIRD-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -31,50 +32,70 @@
 </form></div></main>
 
 <main class="view" id="v-today" hidden>
-<section class="hero pat"><div class="top"><div><h1 id="hi"></h1><p id="date"></p></div><div class="streak"><b class="star" id="streak"></b>يوم ورا بعض</div></div>
-<div class="arch"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 401V206C0 128 122 112 180 4C238 112 360 128 360 206V401Z" fill="var(--bg)"/><path d="M12 401V212C12 142 126 128 180 30C234 128 348 142 348 212V401" fill="none" stroke="var(--gold)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><div class="med"><svg id="med" viewBox="-110 -110 220 220" role="img" aria-label="تقدّم الختمة"></svg><div class="mid"><span id="wNo"></span><b id="wTitle"></b><span id="wSub"></span></div></div></div></section>
+<section class="hero pat"><div class="say"><p id="hi"></p><p id="date"></p><p id="hijri"></p><h1 id="wTitle"></h1><p id="wSub"></p><p id="wNo"></p><p class="streak"><b class="star" id="streak"></b>يوم ورا بعض</p></div>
+<div class="arch"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 401V206C0 128 122 112 180 4C238 112 360 128 360 206V401Z" fill="var(--bg)"/><path d="M14 401V212C14 142 126 128 180 34C234 128 346 142 346 212V401" fill="none" stroke="var(--gold)" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg><div class="med"><svg id="med" viewBox="-110 -110 220 220" role="img" aria-label="تقدّم الختمة"></svg><div class="mid" aria-hidden="true"><b id="wNow"></b><span id="wOf"></span></div></div></div></section>
 <div class="body">
 <p class="offline" id="offline" role="status" hidden>مفيش نت. اللي بتسجّله محفوظ وهيتبعت أول ما يرجع</p>
-<section class="stack" id="act"></section>
+<section class="two" id="act"></section>
+<section class="stack"><div class="side"><div><h2 id="pHead"></h2><p class="mute" id="pInfo"></p></div><button class="txt" id="pSet">ظبط</button></div><div class="pray" id="pray"></div></section>
+<section class="two" id="azkar" aria-label="الأذكار"></section>
 <section class="kahf" id="kahf" hidden><div><h2>سورة الكهف</h2><p class="mute" id="kInfo"></p></div><div class="parts" id="parts"></div><button class="line" id="kShare">فكّر الجروب بسورة الكهف</button></section>
-<section class="stack"><div><h2>ابعت ورد النهارده للجروب</h2><p class="mute" id="sentBy"></p></div><button class="line" id="sendW"></button></section>
-<section class="stack"><div><h2>رفقاء الورد</h2><p class="mute" id="facesInfo"></p></div><div class="faces" id="faces"></div><button class="line" id="cheer"></button></section>
+<section class="side"><div><h2>ورد النهارده للجروب</h2><p class="mute" id="sentBy"></p></div><button class="line" id="sendW"></button></section>
+<section class="stack"><div class="side"><div><h2>رفقاء الورد</h2><p class="mute" id="facesInfo"></p></div><button class="line" id="cheer"></button></div><div class="faces" id="faces"></div></section>
 </div></main>
 
 <main class="view" id="v-group" hidden>
 <section class="big pat" id="kh"></section>
 <div class="body">
 <section><h2>أكثر 3 مداومة</h2><p class="mute gap">من التزام كل واحد بورده في آخر 30 يوم، مش من عدد الصفحات</p><div id="rank"></div></section>
-<section class="stack"><div><h2>كود الجروب</h2><p class="code" id="code" dir="ltr"></p></div><button class="line" id="invite">ادعي حد على واتساب</button></section>
+<section class="side"><div><h2>كود الجروب</h2><p class="code" id="code" dir="ltr"></p></div><button class="line" id="invite">ادعي حد</button></section>
 <details id="fix" hidden><summary>ظبط رقم الختمة</summary><form class="stack" id="ff"><p class="mute">لو الجروب سابق أو متأخر، اكتب ورد النهارده الصح. هيتغير عند الكل</p>
 <div class="now3"><label class="field">الختمة<select name="plan" id="fPlan"></select></label><label class="field">رقمها<input type="number" name="no" min="1" max="9999" inputmode="numeric" required></label><label class="field"><span id="fLabel"></span><input type="number" name="part" min="1" inputmode="numeric" required></label></div>
 <button class="line">احفظ</button></form></details>
 </div></main>
 
-<main class="view safe-top" id="v-set" hidden><div class="body">
-<section class="stack"><h1 class="h1">ختمتي وتذكيراتي</h1><fieldset class="plans" id="plans"><legend class="mute">اختار القدر اللي تقدر تداوم عليه</legend></fieldset></section>
-<section id="permBox" class="kahf" hidden><p>الإشعارات مقفولة، والتذكيرات مش هتوصلك</p><button class="line" id="perm">شغّل الإشعارات</button></section>
-<section><h2 class="gap">تذكير الورد</h2>
-<label class="set">التذكير الأساسي<input type="time" id="t1"></label>
-<label class="set">تذكير تاني لو لسه ماقرتش<input type="time" id="t2"></label></section>
-<section><h2 class="gap">تذكير سورة الكهف</h2>
+<main class="view" id="v-set" hidden><div class="body">
+<section><h2 class="gap" id="sG"></h2>
+<details class="sec"><summary><span>قدر الورد</span><span class="mute" id="sPlan"></span></summary><fieldset class="plans" id="plans"><legend class="mute">اختار القدر اللي تقدر تداوم عليه في الجروب ده</legend></fieldset></details>
+<form class="set" id="nf"><label for="nm">اسمي</label><span class="inline"><input type="text" id="nm" maxlength="24" required><button class="txt">احفظ</button></span></form>
+<label class="set"><span>إخفاء اسمي من الترتيب<br><span class="mute">نسبتك تظهر لك أنت بس</span></span><input type="checkbox" id="hide"></label>
+<div class="set"><span>الخروج من الجروب<br><span class="mute">بيمسح قراءاتك فيه</span></span><button class="txt danger" id="leave">اخرج</button></div></section>
+<section><h2 class="gap">الموبايل</h2>
+<div id="permBox" class="kahf" hidden><p>الإشعارات مقفولة، والتذكيرات مش هتوصلك</p><button class="line" id="perm">شغّل الإشعارات</button></div>
+<details class="sec"><summary><span>تذكير الورد</span><span class="mute" id="sWird"></span></summary>
+<label class="set"><span>تقسيم الورد على الصلوات<br><span class="mute">تذكير بنصيب كل صلاة بعدها بـ10 دقايق</span></span><input type="checkbox" id="split"></label>
+<label class="set" id="t1Row">التذكير الأساسي<input type="time" id="t1"></label>
+<label class="set">تاني لو لسه ماقرتش<input type="time" id="t2"></label></details>
+<details class="sec" id="prayBox"><summary><span>مواقيت الصلاة</span><span class="mute" id="sCity"></span></summary>
+<label class="set">المدينة<select id="city"></select></label>
+<label class="set">طريقة الحساب<select id="method"></select></label>
+<label class="set"><span>العصر على المذهب الحنفي</span><input type="checkbox" id="hanafi"></label>
+<label class="set">التاريخ الهجري<select id="hijriAdj"><option value="-1">ناقص يوم</option><option value="0">أم القرى</option><option value="1">زيادة يوم</option></select></label>
+<div><p class="mute">زوّد أو نقّص دقايق عشان تطابق مسجدك</p><div class="adj" id="adj"></div></div></details>
+<details class="sec"><summary><span>تذكير الأذكار</span><span class="mute" id="sAz"></span></summary>
+<div class="set"><label for="am">الصباح</label><span class="inline"><input type="time" id="amT" aria-label="ميعاد أذكار الصباح"><input type="checkbox" id="am"></span></div>
+<div class="set"><label for="pm">المساء</label><span class="inline"><input type="time" id="pmT" aria-label="ميعاد أذكار المساء"><input type="checkbox" id="pm"></span></div></details>
+<details class="sec"><summary><span>تذكير سورة الكهف</span></summary>
 <label class="set">الخميس بعد المغرب<input type="checkbox" id="k1"></label>
 <label class="set">الجمعة الصبح<input type="time" id="t3"></label>
 <label class="set">قبل مغرب الجمعة بساعة ونص<input type="checkbox" id="k2"></label>
-<p class="mute">المغرب بتوقيت القاهرة</p></section>
-<section><h2 class="gap" id="thT">المظهر</h2><div class="tabs" id="theme" role="group" aria-labelledby="thT"><button data-t="auto">زي الموبايل</button><button data-t="light">نهاري</button><button data-t="dark">ليلي</button></div></section>
-<section><h2 class="gap">رسايل واتساب</h2><label class="set"><span>إيموجي في الرسايل<br><span class="mute">اقفله لو بيظهر علامات غريبة</span></span><input type="checkbox" id="emo"></label></section>
-<section><h2 class="gap">الخصوصية</h2><label class="set"><span>إخفاء اسمي من الترتيب<br><span class="mute">نسبتك تظهر لك أنت بس</span></span><input type="checkbox" id="hide"></label></section>
-<section><h2 class="gap">حسابي</h2>
-<form class="set" id="nf"><label for="nm">اسمي</label><span class="inline"><input type="text" id="nm" maxlength="24" required><button class="txt">احفظ</button></span></form>
-<div class="set"><span>مفتاح حسابي<br><span class="mute">لنقل حسابك لموبايل تاني. ماتبعتهوش لحد</span></span><button class="txt" id="key">انسخ</button></div>
-<div class="set"><span>الخروج من الجروب<br><span class="mute">بيمسح كل قراءاتك</span></span><button class="txt danger" id="leave">اخرج</button></div></section>
-<p class="mute">صفحات المصحف من مصحف المدينة النبوية، إصدار مجمع الملك فهد لطباعة المصحف الشريف سنة 1441هـ</p>
+<p class="mute">المغرب حسب مدينتك في مواقيت الصلاة</p></details>
+<div class="set theme"><span id="thT">المظهر</span><div class="tabs" id="theme" role="group" aria-labelledby="thT"><button data-t="auto">تلقائي</button><button data-t="light">نهاري</button><button data-t="dark">ليلي</button></div></div>
+<label class="set"><span>إيموجي في رسايل واتساب<br><span class="mute">اقفله لو بيظهر علامات غريبة</span></span><input type="checkbox" id="emo"></label>
+<div class="set"><span>مفتاح حسابي<br><span class="mute">بينقل كل جروباتك لموبايل تاني. ماتبعتهوش لحد</span></span><button class="txt" id="key">انسخ</button></div>
+<details class="sec"><summary><span>المصادر</span></summary><p class="mute">صفحات المصحف من مصحف المدينة النبوية، إصدار مجمع الملك فهد لطباعة المصحف الشريف سنة 1441هـ.</p><p class="mute">الأذكار وتخريجها من قاعدة بيانات أذكار الصباح والمساء (Seen Arabic)، ومن مراجعها حصن المسلم لسعيد بن علي بن وهف القحطاني.</p></details></section>
 </div></main>
+
+<main class="view" id="v-azkar" hidden>
+<div class="zTop pat"><button id="zBack">رجوع</button><div class="tabs" id="zTabs" role="group" aria-label="الأذكار"><button data-k="m">الصباح</button><button data-k="e">المساء</button></div><b id="zInfo" role="status"></b><progress id="zBar" aria-label="تقدّم الأذكار"></progress></div>
+<div class="body"><p class="mute">المس الذكر كل ما تقوله، والعدّاد يقل لحد ما يخلص</p><div id="zList"></div><button class="txt" id="zAgain">ابدأ من الأول</button></div></main>
+
+<main class="view" id="v-ramadan" hidden><section class="soon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M41 10a23 23 0 1 0 13 33A19 19 0 0 1 41 10z"/><path d="M50 14l2.200 5.300 5.300 2.200-5.300 2.200L50 29l-2.200-5.300-5.300-2.200 5.300-2.200z"/></svg><h1>استعد لرمضان</h1><p class="mute">تحت التطوير، قريب إن شاء الله</p></section></main>
 
 <nav aria-label="الشاشات" id="nav" hidden>
 <button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>اليوم</button>
 <button data-a="mushaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v14H6.500A2.500 2.500 0 0 0 4 19.500V5a2 2 0 0 1 2-2zM4 19.500A1.500 1.500 0 0 0 5.500 21H19v-4M9 8h6"/></svg>المصحف</button>
+<button data-v="ramadan" class="mid5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 4a8.500 8.500 0 1 0 5 12.500A7 7 0 0 1 15.500 4z"/></svg>رمضان</button>
 <button data-v="group"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/></svg>الجروب</button>
 <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20.500h4"/></svg>تذكيراتي</button>
 </nav></div>
@@ -92,7 +113,7 @@
 <a class="btn main" id="wa" target="_blank" rel="noopener">افتح واتساب واختار الجروب</a>
 <div class="two"><button class="line" id="copy">نسخ الرسالة</button><button class="line" id="sent">اتبعتت</button></div><button class="txt" id="close">إلغاء</button></div></dialog>
 <dialog id="up" aria-labelledby="uT"><div class="stack"><h2 id="uT"></h2><p id="uInfo"></p><progress id="uBar" max="100" aria-label="تقدّم التحميل" hidden></progress><button class="main" id="uYes">حدّث دلوقتي</button><button class="txt" id="uNo">بعدين</button></div></dialog>
-<dialog id="bye" aria-labelledby="bT"><div class="stack"><h2 id="bT">تخرج من الجروب؟</h2><p>هتتمسح قراءاتك والتزامك نهائيًا، ومش هينفع ترجّعهم.</p><div class="two"><button class="line" id="byeNo">خليني</button><button class="line danger" id="byeYes">اخرج وامسح</button></div></div></dialog>
+<dialog id="bye" aria-labelledby="bT"><div class="stack"><h2 id="bT"></h2><p>هتتمسح قراءاتك والتزامك في الجروب ده نهائيًا، ومش هينفع ترجّعهم.</p><div class="two"><button class="line" id="byeNo">خليني</button><button class="line danger" id="byeYes">اخرج وامسح</button></div></div></dialog>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

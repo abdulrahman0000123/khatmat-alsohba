@@ -49,16 +49,21 @@ public class CheerWorker extends Worker {
         Context context = getApplicationContext();
         // نفس الملف اللي بيكتب فيه Preferences (src/native.js)
         SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        // مفتاح لكل جروب بينهم فاصلة. "token" لوحده من نسخة 1.3 لحد ما التطبيق يتفتح أول مرة بعد التحديث
+        String tokens = prefs.getString("tokens", prefs.getString("token", null));
         String api = prefs.getString("api", null);
-        if (token == null || api == null) return Result.success();
-        try {
-            JSONObject res = get(api + "/api/cheer", token);
-            if (res == null || !res.getBoolean("cheer")) return Result.success();
-            String day = String.valueOf(res.getInt("day"));
-            if (!day.equals(prefs.getString("cheerSeen", null)) && show(context)) prefs.edit().putString("cheerSeen", day).apply();
-        } catch (IOException | JSONException e) {
-            return Result.success(); // المحاولة الجاية بعد نص ساعة
+        if (tokens == null || api == null) return Result.success();
+        for (String token : tokens.split(",")) {
+            try {
+                JSONObject res = get(api + "/api/cheer", token);
+                if (res == null || !res.getBoolean("cheer")) continue;
+                String day = String.valueOf(res.getInt("day"));
+                if (day.equals(prefs.getString("cheerSeen", null))) break; // إشعار واحد في اليوم مهما كان عدد الجروبات
+                if (show(context)) prefs.edit().putString("cheerSeen", day).apply();
+                break;
+            } catch (IOException | JSONException e) {
+                // المحاولة الجاية بعد نص ساعة
+            }
         }
         return Result.success();
     }

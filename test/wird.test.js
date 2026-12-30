@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wird, left, streak } from '../src/wird.js';
-import { maghrib, reminders } from '../src/reminders.js';
+import { wird, left, parts, streak } from '../src/wird.js';
+import { reminders } from '../src/reminders.js';
+import { CITIES, hijri, METHODS, times } from '../src/prayer.js';
 import { inviteMsg, stripEmoji } from '../src/messages.js';
 import { PLANS } from '../shared/plans.js';
 import { newer } from '../src/version.js';
@@ -31,19 +32,54 @@ test('أيام ورا بعض', () => {
   assert.equal(streak([8], 10), 0);
   assert.equal(streak([14, 7], 21, 7), 2);
 });
-test('مغرب القاهرة', () => {
-  const near = (d, h, m) => assert.ok(Math.abs(maghrib(d) - (d * 864e5 + (h * 60 + m) * 6e4)) < 4 * 6e4, new Date(maghrib(d)).toISOString());
-  near(D, 15, 3);                               // 5:03 م شتوي
-  near(Date.UTC(2026, 5, 21) / 864e5, 16, 59);  // 7:59 م صيفي
+test('مواقيت القاهرة، والتعديل، وكل المدن وطرق الحساب', () => {
+  const near = (ms, d, h, m) => assert.ok(Math.abs(ms - (d * 864e5 + (h * 60 + m) * 6e4)) < 4 * 6e4, new Date(ms).toISOString());
+  near(times(D).maghrib, D, 15, 3);                                                     // 5:03 م شتوي
+  near(times(Date.UTC(2026, 5, 21) / 864e5).maghrib, Date.UTC(2026, 5, 21) / 864e5, 16, 59); // 7:59 م صيفي
+  assert.equal(times(D, { adj: { asr: 5 } }).asr - times(D).asr, 5 * 6e4);
+  assert.ok(times(D, { hanafi: true }).asr > times(D).asr);
+  for (const o of [...Object.keys(CITIES).map(city => ({ city })), ...Object.keys(METHODS).map(method => ({ method }))]) {
+    const t = times(D, o), l = [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha];
+    assert.ok(l.every((v, i) => !i || v > l[i - 1]), JSON.stringify(o));
+  }
+});
+test('التاريخ الهجري', () => {
+  assert.match(hijri(Date.UTC(2026, 1, 18) / 864e5), /^1 رمضان 1447$/);
+  assert.match(hijri(Date.UTC(2026, 1, 18) / 864e5, 1), /^2 رمضان/);
+});
+test('تقسيم الورد على الصلوات: كل الصفحات مرة واحدة', () => {
+  assert.deepEqual(parts(wird('juz', { day: 0, idx: 13 }, 0)).map(p => [p.n, p.from, p.to]), [[4, 262, 265], [4, 266, 269], [4, 270, 273], [4, 274, 277], [4, 278, 281]]);
+  assert.deepEqual(parts(wird('light', { day: 0, idx: 0 }, 0)).map(p => p.n), [1, 0, 1, 0, 0]);
+  for (const [p, { steps }] of Object.entries(PLANS)) for (let i = 0; i < steps; i++) {
+    const w = wird(p, { day: 0, idx: i }, 0), l = parts(w).filter(x => x.n);
+    assert.equal(l[0].from, pageOf(w.from)); assert.equal(l.at(-1).to, pageOf(w.to));
+    l.forEach((x, k) => { if (k) assert.equal(x.from, l[k - 1].to + 1); });
+  }
+});
+test('تذكير بعد كل صلاة بعشر دقايق بنصيبها', () => {
+  const g = { name: 'أ', reads: [], wirdOf: () => wird('juz', { day: 0, idx: 13 }, 0) };
+  const run = (groups, now = D * 864e5) => reminders({ now, today: D, groups, kahf: {}, times, prefs: { split: true, t1: '20:00', t2: '22:30' } }).filter(n => Math.floor(n.id / 20) === D);
+  const l = run([g]), t = times(D);
+  assert.deepEqual(l.map(n => n.id % 20), [10, 11, 12, 13, 14, 2]);
+  assert.deepEqual([l[1].title, l[1].body, l[1].at], ['ورد بعد الظهر', '4 صفحات، ص 266 لـ 269', t.dhuhr + 6e5]);
+  assert.equal(run([{ ...g, reads: [D] }]).length, 0);
+  assert.equal(run([g, { ...g, name: 'ب', reads: [D] }])[0].more, 'أ: 4 صفحات، ص 262 لـ 265');
 });
 test('التذكيرات: تقف لليوم اللي اتقرا، والكهف خميس وجمعة', () => {
-  const base = { now: D * 864e5, today: D, reads: [], kahf: {}, prefs: { t1: '20:00', t2: '22:30', t3: '09:00', k1: true, k2: true }, wirdOf: () => ({ title: 'x', sub: 'y' }) };
-  const all = reminders(base), day = l => l.filter(n => Math.floor(n.id / 10) === D);
+  const base = { now: D * 864e5, today: D, times, groups: [{ name: 'أ', reads: [], wirdOf: () => ({ title: 'x', sub: 'y' }) }], kahf: {}, prefs: { t1: '20:00', t2: '22:30', t3: '09:00', k1: true, k2: true } };
+  const all = reminders(base), day = l => l.filter(n => Math.floor(n.id / 20) === D);
   assert.equal(day(all).length, 2);
   assert.equal(new Set(all.map(n => n.id)).size, all.length);
-  assert.equal(day(reminders({ ...base, reads: [D] })).length, 0);
-  assert.deepEqual(all.filter(n => n.id % 10 > 2).slice(0, 3).map(n => n.id - D * 10), [43, 54, 55]);
-  assert.equal(reminders({ ...base, kahf: { [D + 5]: 15 } }).some(n => n.id === (D + 5) * 10 + 4), false);
+  assert.equal(day(reminders({ ...base, groups: [{ ...base.groups[0], reads: [D] }] })).length, 0);
+  assert.deepEqual(all.filter(n => n.id % 20 > 2).slice(0, 3).map(n => n.id - D * 20), [83, 104, 105]);
+  assert.equal(reminders({ ...base, kahf: { [D + 5]: 15 } }).some(n => n.id === (D + 5) * 20 + 4), false);
+});
+test('تذكير الجروبات: إشعار واحد فيه اللي لسه ماخلصش بس', () => {
+  const g = (name, reads) => ({ name, reads, wirdOf: () => ({ title: `ورد ${name}`, sub: 'ص' }) });
+  const run = groups => reminders({ now: D * 864e5, today: D, groups, kahf: {}, times, prefs: { t1: '20:00' } }).find(n => n.id === D * 20 + 1);
+  assert.match(run([g('أ', []), g('ب', [])]).body, /أ: ورد أ، ب: ورد ب/);
+  assert.equal(run([g('أ', [D]), g('ب', [])]).more, 'ب: ورد ب، ص');
+  assert.equal(run([g('أ', [D]), g('ب', [D])]), undefined);
 });
 test('رسالة الدعوة فيها لينك التحميل والكود، كل واحد في سطر لوحده', () => {
   const lines = stripEmoji(inviteMsg('الصحبة', 'WIRD-ABC234')).split('\n');
@@ -92,4 +128,10 @@ test('كل صفحة: صورتها سليمة وكل آية ليها مكان ع�
 });
 test('مقارنة أرقام النسخ', () => {
   assert.deepEqual([newer('v1.3', '1.2'), newer('v1.10', '1.9'), newer('v2.0', '1.9.5'), newer('v1.2', '1.2'), newer('v1.1', '1.2'), newer('v1.2', '1.2.0')], [true, true, true, false, false, false]);
+});
+test('الأذكار: النص اللي اتراجع زي ما هو، وعدد الصباح والمساء', () => {
+  const raw = fs.readFileSync(new URL('../src/azkar-data.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), list = JSON.parse(raw);
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '53f75e9eabe3ecdc93b8a384b6e60dabe500eb6eb2768fbfa995b4731d258b88');
+  assert.deepEqual(['m', 'e'].map(k => list.filter(x => x.when.includes(k)).length), [25, 23]);
+  assert.ok(list.every(x => x.source && x.count > 0 && (x.text || x.quran)));
 });

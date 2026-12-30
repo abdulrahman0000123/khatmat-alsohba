@@ -16,17 +16,15 @@ export async function setup({ onResume, onBack }) {
 
 // المصحف خلفيته فاتحة في الوضع النهاري، فأيقونات الموبايل تبقى غامقة
 const phoneDark = matchMedia('(prefers-color-scheme: dark)');
-let theme = 'auto', plainTop = false, reading = false, awake = null;
+let theme = 'auto', reading = false, awake = null;
 const bars = () => {
   const dark = theme === 'auto' ? phoneDark.matches : theme === 'dark';
   document.documentElement.toggleAttribute('data-dark', dark);
   if (!isNative) return;
-  const light = (reading || plainTop) && !dark;
+  const light = reading && !dark;
   SystemBars.setStyle({ style: light ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
 };
 phoneDark.addEventListener('change', bars);
-// شاشة أولها فاتح من غير الشريط الأخضر
-export function setPlainTop(on) { if (plainTop !== on) { plainTop = on; bars(); } }
 export function setTheme(t) { theme = document.documentElement.dataset.theme = t; bars(); }
 // الشاشة ماتطفيش وسط القراءة. أندرويد بيلغيها لما التطبيق يستخبى، فبنطلبها تاني لما يرجع
 async function keepAwake() {
@@ -55,13 +53,16 @@ export function schedule(list) {
     if (notifications.length) await LocalNotifications.cancel({ notifications: notifications.map(n => ({ id: n.id })) });
     if (!await hasPermission()) { last = ''; return; } // نعيد المحاولة لو الإذن اتفتح من إعدادات الموبايل
     if (list.length)
-      await LocalNotifications.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, channelId: 'wird', schedule: { at: new Date(n.at), allowWhileIdle: true } })) });
+      await LocalNotifications.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, ...(n.more && { largeBody: n.more }), channelId: 'wird', schedule: { at: new Date(n.at), allowWhileIdle: true } })) });
   }).catch(e => { last = ''; console.error('schedule', e); });
 }
 export const resetSchedule = () => { last = ''; };
 
 // CheerWorker.java بيقرا القيم دي عشان يجيب التشجيع والتطبيق مقفول
+let told = '';
 export async function shareWithWorker(values) {
-  if (!isNative) return;
+  const sig = JSON.stringify(values);
+  if (!isNative || sig === told) return;
+  told = sig;
   for (const [key, value] of Object.entries(values)) await (value ? Preferences.set({ key, value }) : Preferences.remove({ key }));
 }

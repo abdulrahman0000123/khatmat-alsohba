@@ -7,12 +7,14 @@ import { hizbOf, juzStart } from './wird.js';
 const $ = id => document.getElementById(id);
 const LINES = 15, PAGES = 604;
 const pages = $('mPages'), root = $('v-mushaf');
-let saved = { page: 1, stop: null };
+let saved = { page: 1, stops: {} };
 try { saved = { ...saved, ...JSON.parse(localStorage.getItem('mushaf')) }; } catch { /* أول مرة */ }
 const save = () => localStorage.setItem('mushaf', JSON.stringify(saved));
 
 // w ورد اليوم day وقت الفتح: لو القراءة عدّت نص الليل يفضل نفس الورد ونفس اليوم
-let page = 1, w = null, day = 0, host = null;
+let page = 1, w = null, day = 0, key = '', host = null;
+// علامة "وقفت هنا" لكل جروب لوحده، عشان كل جروب ليه ورده
+const stop = () => saved.stops[key];
 export const isOpen = () => !root.hidden;
 
 const sign = i => { const r = ref(i); return `${r.name} ${r.aya}`; };
@@ -21,7 +23,7 @@ const lines = p => Array.from({ length: LINES }, (_, k) => `<i style="--k:${k};b
 
 function marks(p) {
   const first = firstOf(p), out = [];
-  for (const [kind, i] of [['from', w?.from], ['to', w?.to], ['stop', saved.stop?.i]]) {
+  for (const [kind, i] of [['from', w?.from], ['to', w?.to], ['stop', stop()?.i]]) {
     const at = regions[p - 1][i - first];
     if (!at) continue;
     const [a, x, b, y] = at;
@@ -53,13 +55,13 @@ function drawInfo() {
   const from = w && pageOf(w.from), to = w && pageOf(w.to), inside = w && page >= from && page <= to;
   $('mInfo').textContent = !w ? '' : inside ? `صفحة ${page - from + 1} من ${to - from + 1} في وردك` : 'بره ورد النهارده';
   const has = i => i != null && pageOf(i) === page;
-  $('mKey').innerHTML = [['from', w?.from, 'بداية الورد'], ['to', w?.to, 'نهاية الورد'], ['stop', saved.stop?.i, 'وقفت هنا']]
+  $('mKey').innerHTML = [['from', w?.from, 'بداية الورد'], ['to', w?.to, 'نهاية الورد'], ['stop', stop()?.i, 'وقفت هنا']]
     .map(([k, i, t]) => has(i) ? `<span class="${k}">${t}</span>` : '').join('');
   const done = host.isDone(day);
   $('mDone').hidden = !inside || page !== to; $('mDone').disabled = done; $('mDone').textContent = done ? 'تمّ، تقبّل الله' : 'تمّ الورد';
   $('mWird').hidden = !w || page === from;
-  $('mStop').hidden = !saved.stop || has(saved.stop.i);
-  $('mHint').hidden = !!saved.stop;
+  $('mStop').hidden = !stop() || has(stop().i);
+  $('mHint').hidden = !!stop();
 }
 export const refresh = () => { if (isOpen()) drawInfo(); };
 
@@ -101,8 +103,8 @@ pages.onpointerdown = e => {
   press = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
     const i = ayahAt(press.x, press.y); press = null;
     if (i === null) return;
-    const off = saved.stop?.i === i;
-    saved.stop = off ? null : { i, day }; save(); drawPage();
+    const off = stop()?.i === i;
+    if (off) delete saved.stops[key]; else saved.stops[key] = { i, day }; save(); drawPage();
     host.note(off ? 'اتشالت العلامة' : 'وقفت هنا', off ? '' : `${sign(i)}. العلامة على موبايلك أنت بس`);
   }, 500) };
 };
@@ -140,17 +142,19 @@ $('mClose').onclick = () => $('mIndex').close();
 /* ---------- الدخول والخروج ---------- */
 $('mBack').onclick = () => close();
 $('mWird').onclick = () => go(pageOf(w.from));
-$('mStop').onclick = () => go(pageOf(saved.stop.i));
+$('mStop').onclick = () => go(pageOf(stop().i));
 $('mDone').onclick = () => host.done(day);
 
 export function setup(h) { host = h; }
 // toWird: من زرار الورد، بيفتح على علامة "وقفت هنا" لو حديثة وجوه الورد، وإلا على أوله
-export function open(wird, today, toWird) {
-  w = wird; day = today;
-  const s = saved.stop, fresh = s && today - s.day < 7 && s.i >= w.from && s.i <= w.to;
+export function open(wird, today, toWird, group, at) {
+  w = wird; day = today; key = group;
+  if (saved.stop) saved.stops[key] = saved.stop; // علامة من 1.3 قبل ما يبقى فيه أكتر من جروب
+  delete saved.stop;
+  const s = stop(), fresh = s && today - s.day < 7 && s.i >= w.from && s.i <= w.to;
   root.hidden = false; document.body.classList.add('reading'); host.toggled(true);
   width = pages.clientWidth;
-  go(toWird ? pageOf(fresh ? s.i : w.from) : saved.page);
+  go(at ? at : toWird ? pageOf(fresh ? s.i : w.from) : saved.page);
   tools(!saved.seen); saved.seen = true; save();
 }
 export function close() { root.hidden = true; document.body.classList.remove('reading'); slots.forEach(s => s.replaceChildren()); host.toggled(false); }

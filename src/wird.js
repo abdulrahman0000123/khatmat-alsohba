@@ -56,3 +56,10 @@ export function streak(days, today, step = 1) {
   while (s.has(d)) { n++; d -= step; }
   return n;
 }
+
+export const pagesText = n => n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتين' : `${n} ${n < 11 ? 'صفحات' : 'صفحة'}`;
+// صفحات الورد على الخمس صلوات. لو أقل من خمس صفحات، فيه صلوات من غير نصيب
+export function parts(w) {
+  const a = pageOf(w.from), n = pageOf(w.to) - a + 1, end = i => Math.ceil(i * n / 5);
+  return Array.from({ length: 5 }, (_, i) => ({ n: end(i + 1) - end(i), from: a + end(i), to: a + end(i + 1) - 1 }));
+}
