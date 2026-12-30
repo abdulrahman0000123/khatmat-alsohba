@@ -4,8 +4,10 @@ import { loadFont } from "@remotion/fonts";
 import {
   AbsoluteFill,
   Easing,
+  Freeze,
   Img,
   interpolate,
+  OffthreadVideo,
   Sequence,
   staticFile,
   useCurrentFrame,
@@ -22,7 +24,6 @@ import {
   PATTERN,
   Rise,
   startOf,
-  totalFrames,
 } from "./Video";
 import type { Id } from "./scenes";
 
@@ -292,62 +293,86 @@ const Mark: React.FC<{ size: number }> = ({ size }) => (
   </svg>
 );
 
-const PHONE_W = 880;
+const PHONE_W = 680;
 const K = PHONE_W / 1080;
 
-// الإحداثيات ببكسل اللقطة (1080×2400)، والأوقات بالثواني من بداية الكلام
-type Shot = { src: string; at?: number; y?: number };
-type Point = { x: number; y: number; at: number };
+// الإحداثيات ببكسل الشاشة (1080×2400)، والأوقات بالثواني من بداية الكلام
+type Point = { x: number; y: number; at: number; toX?: number };
+// تسجيل حي: بيقف على أول كادر (trim) لحد begin، وبعدها يشتغل لحد end ويقف
+type Clip = {
+  src: string;
+  begin: number;
+  trim: number;
+  end: number;
+  rate?: number;
+  hold?: { src: string; at: number };
+  events: { x: number; y: number; at: number; toX?: number }[]; // at بوقت التسجيل نفسه
+};
 type Scene = {
   title: string;
-  note?: string;
-  noteAt?: number;
-  shots: Shot[];
+  clip?: Clip;
+  shots?: { src: string; at?: number }[];
   taps?: Point[];
-  mark?: Point & { w: number; h: number; until?: number };
+  mark?: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    at: number;
+    until?: number;
+  };
   enter?: boolean;
 };
 
-const Tap: React.FC<{ tap: Point; y: number }> = ({ tap, y }) => {
+const Tap: React.FC<{ tap: Point }> = ({ tap }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const at = (LEAD + tap.at) * fps;
+  const swipe = tap.toX !== undefined;
   const base: React.CSSProperties = {
     position: "absolute",
     borderRadius: "50%",
     translate: "-50% -50%",
-    left: tap.x * K,
-    top: (tap.y - y) * K,
+    left:
+      interpolate(frame, [at, at + 9], [tap.x, tap.toX ?? tap.x], clamp) * K,
+    top: tap.y * K,
   };
   return (
     <>
+      {swipe ? null : (
+        <div
+          style={{
+            ...base,
+            width: 140,
+            height: 140,
+            border: `8px solid ${GOLD}`,
+            opacity: interpolate(
+              frame,
+              [at, at + 3, at + 14],
+              [0, 1, 0],
+              clamp,
+            ),
+            scale: interpolate(frame, [at, at + 14], [0.5, 1.6], clamp),
+          }}
+        />
+      )}
       <div
         style={{
           ...base,
-          width: 150,
-          height: 150,
-          border: `8px solid ${GOLD}`,
-          opacity: interpolate(frame, [at, at + 4, at + 12], [0, 1, 0], clamp),
-          scale: interpolate(frame, [at, at + 12], [0.5, 1.7], clamp),
-        }}
-      />
-      <div
-        style={{
-          ...base,
-          width: 96,
-          height: 96,
-          backgroundColor: "#efbb5240",
+          width: 88,
+          height: 88,
+          backgroundColor: "#efbb5259",
           border: "5px solid #a8650a",
           opacity: interpolate(
             frame,
-            [at - 18, at - 10, at + 8, at + 14],
+            [at - 14, at - 7, at + 9, at + 14],
             [0, 1, 1, 0],
             clamp,
           ),
           scale: interpolate(
             frame,
-            [at - 18, at - 4, at, at + 6],
-            [1.6, 1, 0.78, 1],
+            [at - 14, at - 3, at, at + 6],
+            [1.5, 1, 0.8, 1],
             clamp,
           ),
         }}
@@ -356,76 +381,96 @@ const Tap: React.FC<{ tap: Point; y: number }> = ({ tap, y }) => {
   );
 };
 
+const FULL_SIZE: React.CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  width: PHONE_W,
+};
+
+const Recording: React.FC<{ clip: Clip }> = ({ clip }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const rate = clip.rate ?? 1;
+  const from = Math.round((LEAD + clip.begin) * fps);
+  const waiting = frame < from && clip.hold;
+  const seconds = waiting
+    ? clip.hold!.at
+    : Math.min(clip.end, clip.trim + (Math.max(0, frame - from) / fps) * rate);
+  return (
+    <Freeze frame={Math.round(seconds * fps)}>
+      <OffthreadVideo
+        muted
+        src={staticFile(`clips/${waiting ? clip.hold!.src : clip.src}.mp4`)}
+        style={FULL_SIZE}
+      />
+    </Freeze>
+  );
+};
+
 const PhoneScene: React.FC<{ scene: Scene; label: string }> = ({
-  scene: { title, note, noteAt = 0.4, shots, taps = [], mark, enter },
+  scene: { title, clip, shots = [], taps = [], mark, enter },
   label,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const time = (s: number) => (LEAD + s) * fps;
-  const shotAt = (s: number) =>
-    shots.filter((x) => (x.at ?? 0) <= s).at(-1) ?? shots[0];
+  const touches: Point[] = clip
+    ? clip.events.map((e) => ({
+        ...e,
+        at: clip.begin + (e.at - clip.trim) / (clip.rate ?? 1),
+      }))
+    : taps;
   return (
     <AbsoluteFill>
       <div
         style={{
           position: "absolute",
-          top: 100,
-          left: 50,
-          right: 50,
+          top: 90,
+          left: 40,
+          right: 40,
           textAlign: "center",
         }}
       >
-        <div style={{ fontSize: 44, color: GOLD, fontWeight: 700 }}>
+        <div style={{ fontSize: 42, color: GOLD, fontWeight: 700 }}>
           {label}
         </div>
         <Rise
           name="Title"
-          style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.5 }}
+          style={{ fontSize: 78, fontWeight: 700, lineHeight: 1.5 }}
         >
           {title}
         </Rise>
-        {note ? (
-          <Rise
-            name="Note"
-            at={noteAt * fps}
-            style={{ fontSize: 46, lineHeight: 1.5, marginTop: 8 }}
-          >
-            {note}
-          </Rise>
-        ) : null}
       </div>
       <div
         style={{
           position: "absolute",
-          top: 480,
+          top: 335,
           left: (1080 - PHONE_W) / 2 - 14,
           width: PHONE_W + 28,
-          height: 2000,
+          height: Math.round(2400 * K) + 28,
+          boxSizing: "border-box",
           border: "14px solid #04191d",
-          borderRadius: 60,
+          borderRadius: 42,
           overflow: "hidden",
           backgroundColor: "#04191d",
           boxShadow: "0 30px 90px #0008",
           translate: enter
-            ? interpolate(frame, [0, 24], ["0px 1500px", "0px 0px"], {
+            ? interpolate(frame, [0, 24], ["0px 1600px", "0px 0px"], {
                 ...clamp,
                 easing: Easing.bezier(0.16, 1, 0.3, 1),
               })
             : undefined,
         }}
       >
-        {shots.map(({ src, at, y = 0 }) => (
+        {clip ? <Recording clip={clip} /> : null}
+        {shots.map(({ src, at }) => (
           <Img
             key={src}
             src={staticFile(`shots/m/${src}.png`)}
             style={{
-              position: "absolute",
-              width: PHONE_W,
-              left: 0,
-              top: -y * K,
+              ...FULL_SIZE,
               opacity: at
-                ? interpolate(frame, [time(at), time(at) + 7], [0, 1], clamp)
+                ? interpolate(frame, [time(at), time(at) + 6], [0, 1], clamp)
                 : 1,
             }}
           />
@@ -435,66 +480,32 @@ const PhoneScene: React.FC<{ scene: Scene; label: string }> = ({
             style={{
               position: "absolute",
               left: mark.x * K,
-              top: (mark.y - (shotAt(mark.at).y ?? 0)) * K,
+              top: mark.y * K,
               width: mark.w * K,
               height: mark.h * K,
-              border: "7px solid #c27a12",
-              borderRadius: 22,
-              opacity:
-                interpolate(
-                  frame,
-                  [time(mark.at), time(mark.at) + 8],
-                  [0, 1],
-                  clamp,
-                ) *
-                (mark.until
-                  ? interpolate(
-                      frame,
-                      [time(mark.until), time(mark.until) + 6],
-                      [1, 0],
-                      clamp,
-                    )
-                  : 1),
+              border: "6px solid #c27a12",
+              borderRadius: 18,
+              opacity: interpolate(
+                frame,
+                [
+                  time(mark.at),
+                  time(mark.at) + 8,
+                  time(mark.until ?? 99),
+                  time(mark.until ?? 99) + 6,
+                ],
+                [0, 1, 1, 0],
+                clamp,
+              ),
             }}
           />
         ) : null}
-        {taps.map((tap) => (
-          <Tap key={tap.at} tap={tap} y={shotAt(tap.at).y ?? 0} />
+        {touches.map((tap) => (
+          <Tap key={tap.at} tap={tap} />
         ))}
       </div>
     </AbsoluteFill>
   );
 };
-
-const Update: React.FC = () => (
-  <Card>
-    <Rise name="Old name" style={{ fontSize: 62, opacity: 0.8 }}>
-      ختمة الصحبة
-    </Rise>
-    <Rise
-      name="Now"
-      at={34}
-      style={{ fontSize: 46, color: GOLD, margin: "24px 0 50px" }}
-    >
-      بقى اسمه
-    </Rise>
-    <Rise name="Mark" at={46}>
-      <Mark size={300} />
-    </Rise>
-    <Rise name="New name" at={50} style={{ fontSize: 130, fontWeight: 700 }}>
-      مداومة
-    </Rise>
-    <Rise
-      name="Data"
-      at={118}
-      style={{ fontSize: 56, lineHeight: 1.6, marginTop: 50 }}
-    >
-      ثبّته فوق القديم
-      <br />
-      <b style={{ color: GOLD }}>وبياناتك زي ما هي</b>
-    </Rise>
-  </Card>
-);
 
 const Ideas: React.FC = () => (
   <Card>
@@ -597,70 +608,137 @@ const Outro: React.FC = () => (
 
 const USE: [Id, Scene][] = [
   [
-    "m-group",
-    {
-      title: "جروب مع أصحابك",
-      note: "كل واحد يختار ورده",
-      noteAt: 1.9,
-      enter: true,
-      shots: [{ src: "app" }],
-      mark: { x: 28, y: 795, w: 1024, h: 690, at: 2.2 },
-    },
-  ],
-  [
-    "m-today",
+    "m-read",
     {
       title: "وردك جاهز كل يوم",
-      shots: [{ src: "today" }, { src: "today-done", at: 3.9 }],
-      taps: [{ x: 286, y: 856, at: 3.6 }],
+      enter: true,
+      clip: {
+        src: "read",
+        begin: 2.8,
+        trim: 1,
+        end: 4.9,
+        events: [{ x: 795, y: 857, at: 1.41 }],
+      },
     },
   ],
   [
-    "m-mushaf",
+    "m-start-aya",
     {
-      title: "المصحف جوّه التطبيق",
-      note: "شغّال من غير نت",
-      noteAt: 1.9,
-      shots: [{ src: "mushaf2" }, { src: "mushaf-end", at: 4.4, y: 640 }],
-      mark: { x: 180, y: 445, w: 890, h: 150, at: 3.2, until: 4.3 },
+      title: "بداية الورد بالأخضر",
+      clip: {
+        src: "flip",
+        begin: 3.35,
+        trim: 1.3,
+        end: 5.3,
+        hold: { src: "read", at: 4.6 },
+        events: [
+          { x: 250, toX: 900, y: 1250, at: 1.35 },
+          { x: 250, toX: 900, y: 1250, at: 2.54 },
+          { x: 250, toX: 900, y: 1250, at: 3.74 },
+        ],
+      },
+      mark: { x: 180, y: 445, w: 890, h: 150, at: 0.9, until: 3.1 },
     },
   ],
   [
-    "m-follow",
+    "m-end-aya",
     {
-      title: "شجّعوا بعض",
-      shots: [
-        { src: "group" },
-        { src: "today-done", at: 1.9, y: 640 },
-        { src: "cheered", at: 4.5 },
-      ],
-      mark: { x: 14, y: 850, w: 1052, h: 740, at: 0.4, until: 1.8 },
-      taps: [{ x: 198, y: 1900, at: 4.2 }],
+      title: "ونهايته بالدهبي",
+      clip: {
+        src: "end",
+        begin: 0.3,
+        trim: 1.2,
+        end: 8,
+        events: [
+          { x: 250, toX: 900, y: 1250, at: 1.35 },
+          { x: 133, y: 2278, at: 5.25 },
+        ],
+      },
+      mark: { x: 12, y: 2048, w: 1056, h: 162, at: 1.7, until: 3.8 },
     },
   ],
   [
-    "m-prayer",
+    "m-cheer",
     {
-      title: "وردك على الخمس صلوات",
-      note: "وتذكير بعد كل صلاة",
-      noteAt: 3.7,
-      shots: [{ src: "today-done" }],
-      mark: { x: 22, y: 1090, w: 1036, h: 360, at: 0.6 },
+      title: "شجّع أصحابك بدوسة",
+      clip: {
+        src: "cheer",
+        begin: 1.95,
+        trim: 1,
+        end: 5.7,
+        events: [{ x: 200, y: 1902, at: 1.35 }],
+      },
+      mark: { x: 250, y: 1975, w: 800, h: 195, at: 0.4, until: 1.8 },
+    },
+  ],
+  [
+    "m-send",
+    {
+      title: "ابعت ورد اليوم للجروب",
+      clip: {
+        src: "send",
+        begin: 2.1,
+        trim: 1.2,
+        end: 5.4,
+        events: [{ x: 137, y: 1734, at: 1.68 }],
+      },
+      mark: { x: 24, y: 1898, w: 1032, h: 164, at: 4 },
     },
   ],
   [
     "m-azkar",
     {
       title: "أذكار الصباح والمساء",
-      note: "وتذكير سورة الكهف كل جمعة",
-      noteAt: 2.7,
-      shots: [
-        { src: "azkar" },
-        { src: "azkar2", at: 2 },
-        { src: "kahfset", at: 3, y: 600 },
-      ],
-      taps: [{ x: 137, y: 1322, at: 1.7 }],
-      mark: { x: 22, y: 1470, w: 1036, h: 510, at: 3.2 },
+      clip: {
+        src: "azkar",
+        begin: 0.5,
+        trim: 1.2,
+        end: 7.9,
+        events: [
+          { x: 795, y: 1556, at: 1.38 },
+          { x: 540, y: 1000, at: 3.11 },
+          { x: 540, y: 1050, at: 4.54 },
+          { x: 540, y: 1050, at: 5.28 },
+          { x: 540, y: 1050, at: 6.01 },
+        ],
+      },
+    },
+  ],
+  [
+    "m-groups",
+    {
+      title: "أكتر من جروب",
+      clip: {
+        src: "groups",
+        begin: 1.1,
+        trim: 1,
+        end: 6.8,
+        events: [
+          { x: 660, y: 137, at: 1.35 },
+          { x: 918, y: 137, at: 2.98 },
+          { x: 660, y: 137, at: 4.4 },
+        ],
+      },
+    },
+  ],
+  [
+    "m-dark",
+    {
+      title: "ليلي ونهاري",
+      clip: {
+        src: "dark",
+        begin: 1.1,
+        trim: 1,
+        end: 9,
+        rate: 1.65,
+        events: [
+          { x: 146, y: 1668, at: 1.35 },
+          { x: 964, y: 2268, at: 2.48 },
+          { x: 752, y: 2268, at: 3.71 },
+          { x: 117, y: 2268, at: 6.48 },
+          { x: 343, y: 1668, at: 7.31 },
+        ],
+      },
     },
   ],
 ];
@@ -669,12 +747,9 @@ const SETUP: [Id, Scene][] = [
   [
     "m-dl",
     {
-      title: "افتح اللينك ونزّل الملف",
-      note: "اسم الملف: khatmat-alsohba.apk",
-      noteAt: 3.4,
+      title: "افتح اللينك ونزّل",
       shots: [{ src: "harmful" }],
-      mark: { x: 366, y: 1196, w: 370, h: 66, at: 3.6 },
-      taps: [{ x: 218, y: 1436, at: 6.3 }],
+      taps: [{ x: 218, y: 1436, at: 5 }],
     },
   ],
   [
@@ -683,13 +758,13 @@ const SETUP: [Id, Scene][] = [
       title: "افتح الملف واسمح",
       shots: [
         { src: "downloaded" },
-        { src: "blocked", at: 1 },
-        { src: "switch-off", at: 3 },
+        { src: "blocked", at: 0.9 },
+        { src: "switch-off", at: 2.7 },
       ],
       taps: [
-        { x: 156, y: 308, at: 0.7 },
-        { x: 260, y: 1524, at: 2.7 },
-        { x: 152, y: 768, at: 3.9 },
+        { x: 156, y: 308, at: 0.6 },
+        { x: 260, y: 1524, at: 2.3 },
+        { x: 152, y: 768, at: 3.5 },
       ],
     },
   ],
@@ -698,28 +773,24 @@ const SETUP: [Id, Scene][] = [
     {
       title: "دوس «تثبيت»",
       shots: [{ src: "install" }],
-      taps: [{ x: 260, y: 1398, at: 1.6 }],
+      taps: [{ x: 260, y: 1398, at: 1.1 }],
     },
   ],
   [
     "m-scan",
     {
       title: "سيب Google يفحصه",
-      note: "لو قال إنه ضار، ماتثبّتوش",
-      noteAt: 3.4,
-      shots: [{ src: "scanning" }, { src: "safe", at: 3 }],
-      taps: [{ x: 540, y: 1568, at: 4.6 }],
+      shots: [{ src: "scanning" }, { src: "safe", at: 2.9 }],
+      taps: [{ x: 540, y: 1568, at: 4.4 }],
     },
   ],
   [
-    "m-start",
+    "m-open",
     {
       title: "افتحه وابدأ",
-      note: "اسمك وكود الجروب",
-      noteAt: 2.2,
-      shots: [{ src: "done" }, { src: "app", at: 1.8 }],
-      taps: [{ x: 260, y: 1398, at: 1.5 }],
-      mark: { x: 28, y: 495, w: 1024, h: 225, at: 2.4 },
+      shots: [{ src: "done" }, { src: "app", at: 1 }],
+      taps: [{ x: 260, y: 1398, at: 0.7 }],
+      mark: { x: 28, y: 495, w: 1024, h: 225, at: 1.5 },
     },
   ],
 ];
@@ -739,7 +810,6 @@ export const FULL: Part[] = [
       />
     ),
   })),
-  { id: "m-update", el: <Update /> },
   { id: "m-ideas", el: <Ideas /> },
   { id: "m-outro", el: <Outro /> },
 ];
@@ -768,10 +838,5 @@ export const Full: React.FC = () => (
         />
       </Sequence>
     ))}
-    <Audio
-      src={staticFile("music.mp3")}
-      volume={0.13}
-      durationInFrames={totalFrames(FULL)}
-    />
   </AbsoluteFill>
 );

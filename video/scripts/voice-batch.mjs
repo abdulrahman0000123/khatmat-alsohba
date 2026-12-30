@@ -3,7 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 process.loadEnvFile('../.env.video');
-const MODEL = process.env.TTS_MODEL ?? 'gemini-3.8-flash-lite-tts', VOICE = 'Charon', RATE = 24000, STEP = RATE / 100;
+const MODEL = process.env.TTS_MODEL ?? 'gemini-3.8-flash-lite-tts', VOICE = process.env.TTS_VOICE ?? 'Charon', TONE = process.env.TTS_TONE ?? '', RATE = 24000, STEP = RATE / 100;
 const args = process.argv.slice(2), split = args.includes('--split');
 const [name, ...ids] = args.filter((a) => a !== '--split');
 const lines = Object.fromEntries(JSON.parse(await readFile('src/lines.json', 'utf8')).map((l) => [l.id, l.text]));
@@ -15,7 +15,7 @@ if (!split) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim() },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: ids.map((id) => lines[id]).join('\n\n[long pause]\n\n') }] }],
+      contents: [{ parts: [{ text: ids.map((id) => TONE + lines[id]).join('\n\n[long pause]\n\n') }] }],
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
     }),
   });
