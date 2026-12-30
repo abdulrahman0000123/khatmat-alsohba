@@ -34,25 +34,25 @@ for (const [set, unicodeRange] of [
     });
 
 export const FPS = 30;
-const LEAD = 0.3;
+export const LEAD = 0.3;
 const TAIL = 0.6;
 const LAST = 1.5; // وقفة في آخر الفيديو
-type Part = { id: Id; el: React.ReactNode };
-const frames = (id: Id, last: boolean) =>
+export type Part = { id: Id; el: React.ReactNode };
+export const frames = (id: Id, last: boolean) =>
   Math.round((LEAD + durations[id] + TAIL + (last ? LAST : 0)) * FPS);
-const startOf = (parts: Part[], i: number) =>
+export const startOf = (parts: Part[], i: number) =>
   parts.slice(0, i).reduce((sum, p) => sum + frames(p.id, false), 0);
 export const totalFrames = (parts: Part[]) =>
   startOf(parts, parts.length - 1) + frames(parts[parts.length - 1].id, true);
 
-const GOLD = "#efbb52";
-const DEEP = "#073a40";
+export const GOLD = "#efbb52";
+export const DEEP = "#073a40";
 const OUT = Easing.bezier(0.16, 1, 0.3, 1);
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-const PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='white' stroke-opacity='.09'%3E%3Cpolygon points='32.0,7.0 39.3,14.3 49.7,14.3 49.7,24.7 57.0,32.0 49.7,39.3 49.7,49.7 39.3,49.7 32.0,57.0 24.7,49.7 14.3,49.7 14.3,39.3 7.0,32.0 14.3,24.7 14.3,14.3 24.7,14.3'/%3E%3Cpath d='M32 0v7M32 57v7M0 32h7M57 32h7M0 0l14.3 14.3M64 0L49.7 14.3M0 64l14.3-14.3M64 64L49.7 49.7'/%3E%3C/g%3E%3C/svg%3E")`;
+export const PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='white' stroke-opacity='.09'%3E%3Cpolygon points='32.0,7.0 39.3,14.3 49.7,14.3 49.7,24.7 57.0,32.0 49.7,39.3 49.7,49.7 39.3,49.7 32.0,57.0 24.7,49.7 14.3,49.7 14.3,39.3 7.0,32.0 14.3,24.7 14.3,14.3 24.7,14.3'/%3E%3Cpath d='M32 0v7M32 57v7M0 32h7M57 32h7M0 0l14.3 14.3M64 0L49.7 14.3M0 64l14.3-14.3M64 64L49.7 49.7'/%3E%3C/g%3E%3C/svg%3E")`;
 
-const Rise: React.FC<{
+export const Rise: React.FC<{
   at?: number;
   name: string;
   style?: React.CSSProperties;
@@ -90,7 +90,7 @@ const Logo: React.FC<{ size: number }> = ({ size }) => (
   </svg>
 );
 
-const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AbsoluteFill
     style={{
       alignItems: "center",

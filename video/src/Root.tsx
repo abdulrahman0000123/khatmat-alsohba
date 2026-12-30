@@ -1,4 +1,5 @@
 import { Composition } from "remotion";
+import { FULL, Full } from "./Full";
 import { FPS, totalFrames, Video, VIDEOS } from "./Video";
 
 export const RemotionRoot: React.FC = () => (
@@ -15,5 +16,13 @@ export const RemotionRoot: React.FC = () => (
         height={1920}
       />
     ))}
+    <Composition
+      id="Full"
+      component={Full}
+      durationInFrames={totalFrames(FULL)}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
   </>
 );

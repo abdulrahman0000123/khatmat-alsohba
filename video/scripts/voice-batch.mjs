@@ -3,7 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 process.loadEnvFile('../.env.video');
-const MODEL = 'gemini-3.8-flash-lite-tts', VOICE = 'Charon', RATE = 24000, STEP = RATE / 100;
+const MODEL = process.env.TTS_MODEL ?? 'gemini-3.8-flash-lite-tts', VOICE = 'Charon', RATE = 24000, STEP = RATE / 100;
 const args = process.argv.slice(2), split = args.includes('--split');
 const [name, ...ids] = args.filter((a) => a !== '--split');
 const lines = Object.fromEntries(JSON.parse(await readFile('src/lines.json', 'utf8')).map((l) => [l.id, l.text]));
@@ -37,9 +37,21 @@ const first = loud.indexOf(true), last = loud.lastIndexOf(true), gaps = [];
 for (let i = first, from = -1; i <= last; i++) {
   if (!loud[i]) { if (from < 0) from = i; } else if (from >= 0) { gaps.push([from, i]); from = -1; }
 }
-const cuts = gaps.sort((a, b) => b[1] - b[0] - a[1] + a[0]);
-console.log('gaps (cs):', cuts.slice(0, ids.length + 3).map((g) => g[1] - g[0]).join(' '), 'total s', loud.length / 100);
-const used = cuts.slice(0, ids.length - 1).sort((a, b) => a[0] - b[0]);
+console.log('gaps (cs):', gaps.map((g) => g[1] - g[0]).sort((a, b) => b - a).slice(0, ids.length + 3).join(' '), 'total s', loud.length / 100);
+// السكتة الطويلة ممكن تكون جوه الجملة، فبنختار السكتات اللي بتدّي كل جملة مدة تناسب طولها
+const size = (id) => lines[id].replace(/[\u064b-\u0652\s]/g, '').length + 6;
+const pace = (last - first - gaps.map((g) => g[1] - g[0]).sort((a, b) => b - a).slice(0, ids.length - 1).reduce((a, b) => a + b, 0)) / ids.reduce((sum, id) => sum + size(id), 0);
+let best = [{ cost: 0, end: first, used: [] }];
+for (const [n, id] of ids.entries()) {
+  const ends = n === ids.length - 1 ? [[last, last]] : gaps;
+  best = ends.flatMap((g) => {
+    const options = best.filter((b) => b.end < g[0]).map((b) => ({
+      cost: b.cost + Math.abs(Math.log((g[0] - b.end) / (size(id) * pace))) * 100 - (g[1] - g[0]), end: g[1], used: [...b.used, g],
+    }));
+    return options.length ? [options.reduce((a, b) => (b.cost < a.cost ? b : a))] : [];
+  });
+}
+const used = best[0].used.slice(0, -1);
 const times = JSON.parse(await readFile('src/durations.json', 'utf8'));
 for (const [n, id] of ids.entries()) {
   const from = Math.max(0, (n ? used[n - 1][1] : first) - 5), to = Math.min(loud.length, (used[n]?.[0] ?? last) + 15);
