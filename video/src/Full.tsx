@@ -327,8 +327,8 @@ const Tap: React.FC<{ tap: Point; y: number }> = ({ tap, y }) => {
           width: 150,
           height: 150,
           border: `8px solid ${GOLD}`,
-          opacity: interpolate(frame, [at, at + 4, at + 22], [0, 1, 0], clamp),
-          scale: interpolate(frame, [at, at + 22], [0.5, 1.7], clamp),
+          opacity: interpolate(frame, [at, at + 4, at + 12], [0, 1, 0], clamp),
+          scale: interpolate(frame, [at, at + 12], [0.5, 1.7], clamp),
         }}
       />
       <div
