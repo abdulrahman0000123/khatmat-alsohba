@@ -5,7 +5,9 @@ import '@fontsource/alexandria/latin-400.css';
 import '@fontsource/alexandria/latin-600.css';
 import '@fontsource/alexandria/latin-700.css';
 import '@fontsource/amiri/arabic-400.css';
+import '@fontsource/reem-kufi/arabic-400.css';
 import './style.css';
+import * as intro from './intro.js';
 import { isFriday } from '../shared/day.js';
 import { PLANS } from '../shared/plans.js';
 import { KAHF, khatmaName, left, parts, streak, wird } from './wird.js';
@@ -37,7 +39,8 @@ const kahfMask = () => kahfAll()[S.day] ?? 0;
 const setHtml = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
 
 let timer;
-function note(title, body = '') {
+async function note(title, body = '') {
+  await intro.done;
   clearTimeout(timer);
   const e = $('note'); e.hidden = true; void e.offsetWidth;
   e.innerHTML = `<b>${esc(title)}</b>${esc(body)}`; e.hidden = false;
@@ -188,7 +191,7 @@ function drawSettings() {
 }
 
 function drawWelcome(adding) {
-  $('wHead').textContent = adding ? 'جروب تاني' : 'ختمة الصحبة';
+  $('wHead').textContent = adding ? 'جروب تاني' : 'مداومة';
   $('wLead').textContent = adding ? 'هيبقى له ورده وأصحابه، وتبدّل بينهم من فوق' : 'ورد يومي مع أصحابك، وتذكير يثبّتك عليه';
   $('wBack').hidden = !adding;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
@@ -275,7 +278,7 @@ $('adj').onchange = e => { const v = Math.max(-60, Math.min(60, Math.round(+e.ta
 $('theme').onclick = e => { const b = e.target.closest('button'); if (b) { prefs.theme = b.dataset.t; savePrefs(); native.setTheme(prefs.theme); draw(); } };
 $('hide').onchange = e => tryDo(() => store.request('PATCH', '/me', { hide: e.target.checked }));
 $('nf').onsubmit = async e => { e.preventDefault(); if (await tryDo(() => store.request('PATCH', '/me', { name: $('nm').value }), e.submitter)) { $('nm').blur(); note('اتحفظ'); } };
-$('perm').onclick = async () => { if (await native.askPermission()) { native.resetSchedule(); draw(); } else note('افتحها من إعدادات الموبايل', 'التطبيقات، ختمة الصحبة، الإشعارات'); };
+$('perm').onclick = async () => { if (await native.askPermission()) { native.resetSchedule(); draw(); } else note('افتحها من إعدادات الموبايل', 'التطبيقات، مداومة، الإشعارات'); };
 $('key').onclick = async () => { try { await navigator.clipboard.writeText(store.tokens().join('\n')); note('المفتاح اتنسخ', 'فيه كل جروباتك. الصقه في "حساب قديم" على الموبايل التاني'); } catch { note('ماتمّش', 'النسخ مش متاح على الموبايل ده'); } };
 $('leave').onclick = () => { $('bT').textContent = `تخرج من ${S.group.name}؟`; $('bye').showModal(); };
 $('byeNo').onclick = () => $('bye').close();
@@ -298,6 +301,7 @@ let fresh = null, loading = false;
 async function askUpdate() {
   if (loading) return;
   fresh = await update.check() ?? fresh;
+  await intro.done;
   if (!fresh || loading || mushaf.isOpen() || document.querySelector('dialog[open]') || +localStorage.getItem('updateLater') === today()) return;
   $('uT').textContent = `نسخة ${fresh.version} نزلت`;
   $('uInfo').textContent = `حجمها ${fresh.mb} ميجا، وبياناتك هتفضل زي ما هي. أول مرة الموبايل هيطلب تسمح للتطبيق بالتثبيت، اسمح وارجع`;
@@ -331,7 +335,9 @@ const refresh = () => { shown = today(); draw(); store.sync(); askUpdate(); };
 setInterval(() => { if (shown !== today()) refresh(); else if (S && view === 'today' && !document.hidden) drawPrayer(); }, 30000);
 await native.setup({
   onResume: refresh,
+  onReminder: intro.skip,
   onBack() {
+    if (intro.playing()) { intro.skip(); return true; }
     const open = document.querySelector('dialog[open]');
     if (open) { open.close(); return true; }
     if (mushaf.isOpen()) { mushaf.close(); return true; }

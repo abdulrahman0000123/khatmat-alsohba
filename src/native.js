@@ -5,11 +5,12 @@ import { Preferences } from '@capacitor/preferences';
 
 export const isNative = Capacitor.isNativePlatform();
 
-export async function setup({ onResume, onBack }) {
+export async function setup({ onResume, onBack, onReminder }) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onResume(); });
   addEventListener('online', onResume);
   if (!isNative) return;
   SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {}); // أيقونات فاتحة فوق الأخضر
+  LocalNotifications.addListener('localNotificationActionPerformed', onReminder);
   App.addListener('backButton', () => { if (!onBack()) App.exitApp(); });
   await LocalNotifications.createChannel({ id: 'wird', name: 'تذكيرات الورد', importance: 4, visibility: 1 });
 }

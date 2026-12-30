@@ -60,4 +60,4 @@ export const kahfMsg = (finished, dua) => '🌿 *جمعة مباركة*\n' + (fi
   + `ماتنسوش سورة الكهف قبل المغرب، من صفحة ${KAHF.from} إلى ${KAHF.to}.\n\n🤍 ${dua}`;
 // لينك ثابت بيجيب آخر إصدار، طالما اسم الملف في الـRelease هو هو
 const DOWNLOAD = 'https://github.com/abdulrahman0000123/khatmat-alsohba/releases/latest/download/khatmat-alsohba.apk';
-export const inviteMsg = (group, code) => `📖 *${group}*\nتعالى نقرا وردنا مع بعض كل يوم على تطبيق ختمة الصحبة.\n\n1. نزّل التطبيق (أندرويد):\n${DOWNLOAD}\n\n2. افتحه وادخل بكود الجروب:\n${code}`;
+export const inviteMsg = (group, code) => `📖 *${group}*\nتعالى نقرا وردنا مع بعض كل يوم على تطبيق مداومة.\n\n1. نزّل التطبيق (أندرويد):\n${DOWNLOAD}\n\n2. افتحه وادخل بكود الجروب:\n${code}`;

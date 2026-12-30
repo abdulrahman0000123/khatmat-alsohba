@@ -77,7 +77,7 @@ summary::after{content:"";width:8px;height:8px;margin-inline-start:10px;border:s
 details[open] summary::after{transform:rotate(225deg)}
 
 .welcome{display:flex;align-items:center;gap:12px;padding:calc(14px + var(--top)) 16px 14px}.welcome h1{font-size:22px;line-height:1.4}.welcome p{font-size:14px;line-height:1.5}
-.mark{display:grid;place-items:center;flex:none;width:56px;height:56px;background:var(--gold);color:#2b1d02;font-size:24px;font-weight:700}
+.mark{flex:none;width:60px;height:60px}
 #wBack,#zBack{flex:none;margin-inline-start:auto;background:#ffffff24;color:#fff;font-size:14px;padding:6px 14px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:14px;padding:4px}
 .tabs button{background:none;color:var(--mute);min-height:44px;padding:6px;border-radius:11px;font-size:14px}.tabs button[aria-pressed=true]{background:var(--act);color:var(--bg)}
@@ -141,6 +141,10 @@ position:fixed;inset:0;z-index:3;background:light-dark(#fffefa,#0a1414);color:va
 #mList{overflow:auto;flex:1;padding-bottom:var(--bottom)}
 #mList button{display:grid;grid-template-columns:32px 1fr auto;width:100%;min-height:46px;padding:6px 16px;border-radius:0;background:none;text-align:start;border-bottom:1px solid var(--line);font-weight:400}
 #mList b{font-weight:600}#mList span{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}#mList [aria-current]{background:var(--soft)}
+#intro{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;overflow:hidden}
+#intro div{display:grid;justify-items:center;gap:min(36px,5vh)}#intro svg{width:min(83vw,62vh,440px);fill:none;stroke-width:.5;stroke-linecap:square}#intro rect{fill:var(--gold)}
+#intro p{font:30px/1.6 "Reem Kufi",Alexandria,sans-serif;color:var(--gold)}#intro small{position:absolute;bottom:calc(20px + var(--bottom));inset-inline:0;font-size:13px;color:#ffffffc9}
+.by{text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* تابلت أو موبايل بالعرض: الشريط على الجنب والمحتوى عمودين */
 @media (min-width:600px){

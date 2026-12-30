@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">ختمة الصحبة</string>
-    <string name="title_activity_main">ختمة الصحبة</string>
+    <string name="app_name">مداومة</string>
+    <string name="title_activity_main">مداومة</string>
     <string name="package_name">com.khatma.sohba</string>
     <string name="custom_url_scheme">com.khatma.sohba</string>
     <string name="cheer_title">زميلك بيدعيلك بالثبات</string>
